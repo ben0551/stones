@@ -21,23 +21,8 @@
 
   const DIFFICULTY_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', master: 'Master', online: 'Online' };
 
-  const ACHIEVEMENTS = [
-    { id: 'first-win', name: 'First victory', desc: 'Win your first game.', icon: '★', test: (s) => s.wins >= 1 },
-    { id: 'clean-sweep', name: 'Clean sweep', desc: 'Win three games in a row.', icon: '◆', test: (s) => s.currentWinStreak >= 3 },
-    { id: 'hot-streak', name: 'Hot streak', desc: 'Win five games in a row.', icon: '⚡', test: (s) => s.currentWinStreak >= 5 },
-    { id: 'ten-strong', name: 'Ten strong', desc: 'Reach 10 total wins.', icon: '10', test: (s) => s.wins >= 10 },
-    { id: 'veteran', name: 'Veteran', desc: 'Reach 25 total wins.', icon: '★', test: (s) => s.wins >= 25 },
-    { id: 'hard-way', name: 'Hard way', desc: 'Win three games on Hard.', icon: 'H', test: (s) => s.difficultyStats.hard.wins >= 3 },
-    { id: 'easy-study', name: 'Easy study', desc: 'Win five games on Easy.', icon: 'E', test: (s) => s.difficultyStats.easy.wins >= 5 },
-    { id: 'comeback', name: 'Comeback', desc: 'Win after losing twice in a row.', icon: '↺', test: (s) => {
-        const r = s.recentGames.slice(0, 3).map(g => g.result);
-        return r.length === 3 && r[0] === 'win' && r[1] === 'loss' && r[2] === 'loss';
-      } },
-    { id: 'speedrunner', name: 'Speedrunner', desc: 'Win a match in under a minute.', icon: '◷', test: (s, ctx) => !!ctx && ctx.result === 'win' && ctx.durationMs < 60000 },
-    { id: 'iron-wall', name: 'Iron wall', desc: 'Lose five games on Hard.', icon: '!', test: (s) => s.difficultyStats.hard.losses >= 5 },
-    { id: 'all-difficulties', name: 'All difficulties', desc: 'Win one game on Easy, Medium and Hard.', icon: '◆', test: (s) => s.difficultyStats.easy.wins > 0 && s.difficultyStats.medium.wins > 0 && s.difficultyStats.hard.wins > 0 },
-    { id: 'master-student', name: 'Master student', desc: 'Lose three games on Master.', icon: 'M', test: (s) => s.difficultyStats.master.losses >= 3 }
-  ];
+  const Stats = window.StonesStats;
+  const ACHIEVEMENTS = Stats.ACHIEVEMENTS;
 
   const App = {
     save: null,
@@ -50,6 +35,7 @@
     session: null,
     busy: false,
     finished: false,
+    layout: null,          // row lengths at the start of the board; positions freeze after that
     thinkingTimer: null,
     gameStartedAt: 0,
     confirmCallback: null
@@ -69,27 +55,7 @@
   }
 
   function defaultSave() {
-    return {
-      schemaVersion: SCHEMA_VERSION,
-      gamesPlayed: 0,
-      wins: 0,
-      losses: 0,
-      hardWins: 0,
-      masterUnlocked: false,
-      masterUnlockedAt: null,
-      difficultyStats: {
-        easy: { wins: 0, losses: 0 },
-        medium: { wins: 0, losses: 0 },
-        hard: { wins: 0, losses: 0 },
-        master: { wins: 0, losses: 0 }
-      },
-      longestWinStreak: 0,
-      currentWinStreak: 0,
-      multiplayer: { games: 0, wins: 0, losses: 0 },
-      achievements: {},
-      recentGames: [],
-      seenBoards: []
-    };
+    return Stats.defaultSave();
   }
 
   function sanitizeSave(raw) {
@@ -103,6 +69,8 @@
     save.hardWins = num(save.hardWins);
     save.longestWinStreak = num(save.longestWinStreak);
     save.currentWinStreak = num(save.currentWinStreak);
+    save.longestLossStreak = num(save.longestLossStreak);
+    save.currentLossStreak = num(save.currentLossStreak);
     save.masterUnlocked = !!save.masterUnlocked || save.hardWins >= 5;
     if (save.masterUnlocked && !save.masterUnlockedAt) save.masterUnlockedAt = new Date().toISOString();
     if (!save.difficultyStats || typeof save.difficultyStats !== 'object') save.difficultyStats = defaultSave().difficultyStats;
@@ -202,66 +170,15 @@
   /* ----------------------------------------------------------------- save */
 
   function recordGame(result, durationMs) {
-    const now = Date.now();
-    const mode = App.mode || 'ai';
-    const difficulty = App.difficulty || 'easy';
-    App.save.gamesPlayed++;
-    if (result === 'win') App.save.wins++;
-    else App.save.losses++;
-
-    if (result === 'win') {
-      App.save.currentWinStreak++;
-      App.save.longestWinStreak = Math.max(App.save.longestWinStreak, App.save.currentWinStreak);
-    } else {
-      App.save.currentWinStreak = 0;
-    }
-
-    if (mode === 'ai') {
-      const d = App.save.difficultyStats[difficulty] || App.save.difficultyStats.easy;
-      d.wins += result === 'win' ? 1 : 0;
-      d.losses += result === 'loss' ? 1 : 0;
-      if (difficulty === 'hard' && result === 'win') App.save.hardWins++;
-    } else {
-      const m = App.save.multiplayer;
-      m.games++;
-      m.wins += result === 'win' ? 1 : 0;
-      m.losses += result === 'loss' ? 1 : 0;
-    }
-
-    App.save.recentGames.unshift({
-      id: 'g' + now + '_' + Math.random().toString(36).slice(2, 8),
-      at: new Date(now).toISOString(),
-      mode: mode,
-      difficulty: difficulty,
+    const recorded = Stats.recordGame(App.save, {
       result: result,
-      moves: App.state ? App.state.moveCount : 0,
-      durationMs: durationMs
+      durationMs: durationMs,
+      mode: App.mode || 'ai',
+      difficulty: App.difficulty || 'easy',
+      moveCount: App.state ? App.state.moveCount : 0
     });
-    App.save.recentGames = App.save.recentGames.slice(0, MAX_RECENT);
-
-    let unlockedMaster = false;
-    if (mode === 'ai' && difficulty === 'hard' && result === 'win') {
-      if (App.save.hardWins >= 5 && !App.save.masterUnlocked) {
-        App.save.masterUnlocked = true;
-        App.save.masterUnlockedAt = new Date(now).toISOString();
-        unlockedMaster = true;
-      }
-    }
-
-    const fresh = [];
-    for (const a of ACHIEVEMENTS) {
-      if (App.save.achievements[a.id]) continue;
-      let unlocked = false;
-      try { unlocked = !!a.test(App.save, { result: result, durationMs: durationMs, difficulty: difficulty, mode: mode }); }
-      catch (e) { unlocked = false; }
-      if (unlocked) {
-        App.save.achievements[a.id] = new Date(now).toISOString();
-        fresh.push(a);
-      }
-    }
-
     saveNow();
-    return { fresh: fresh, unlockedMaster: unlockedMaster };
+    return recorded;
   }
 
   /* ---------------------------------------------------------------- screens */
@@ -411,6 +328,7 @@
     App.state = state;
     App.mode = 'ai';
     App.difficulty = difficulty;
+    App.layout = state.rows.slice();
     App.mySeat = 0;
     App.busy = false;
     App.finished = false;
@@ -429,12 +347,19 @@
     board.innerHTML = '';
     if (!App.state) return;
     const rows = App.state.rows;
+    // A fresh board (or a new match) re-bases the layout. Mid-match renders
+    // keep the original row lengths so stones never slide back into a new centre.
+    if (!App.layout || App.state.moveCount === 0) {
+      App.layout = rows.slice();
+    }
     let rendered = 0;
     for (let r = 0; r < rows.length; r++) {
       const n = rows[r] | 0;
       if (n <= 0) continue;
       const row = document.createElement('div');
       row.className = 'row';
+      row.dataset.row = String(r);
+      row.dataset.initial = String(App.layout[r] || n);
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', 'Row ' + (r + 1) + ', ' + n + ' stones');
       for (let i = 0; i < n; i++) {
@@ -455,6 +380,29 @@
       empty.textContent = 'No stones left.';
       board.appendChild(empty);
     }
+    layoutBoard();
+  }
+
+  /* Centre each row at its start-of-game length, then freeze the offsets.
+     Removing stones from either end leaves the rest exactly where they were;
+     a resize re-applies the same original geometry against the new metrics. */
+  function layoutBoard() {
+    const board = $('board');
+    if (!board) return;
+    board.querySelectorAll('.row').forEach((row) => {
+      const n = Number(row.dataset.initial || 0);
+      const first = row.querySelector('.stone');
+      if (!n || !first) return;
+      const cs = getComputedStyle(row);
+      const gap = parseFloat(cs.columnGap || cs.gap || '0') || 0;
+      // Use the laid-out width, not the animated bounding box: the appear
+      // animation starts at ~30% scale and would otherwise bias the padding.
+      const stoneW = parseFloat(getComputedStyle(first).width) || first.getBoundingClientRect().width;
+      const group = n * stoneW + Math.max(0, n - 1) * gap;
+      const track = row.clientWidth;
+      const start = Math.max(0, (track - group) / 2);
+      row.style.paddingLeft = start + 'px';
+    });
   }
 
   function updateHud(preferred) {
@@ -672,6 +620,7 @@
     $('stat-winrate').textContent = s.gamesPlayed ? Math.round((s.wins / s.gamesPlayed) * 100) + '%' : '—';
     $('stat-hard-wins').textContent = String(s.hardWins);
     $('stat-streak').textContent = String(s.longestWinStreak);
+    $('stat-loss-streak').textContent = String(s.longestLossStreak || 0);
     $('stat-online').textContent = String(s.multiplayer.games);
 
     const body = $('diff-table-body');
@@ -1073,6 +1022,14 @@
     window.addEventListener('pagehide', () => {
       if (App.session) { try { App.session.close(); } catch (e) { /* ignore */ } }
     });
+
+    // Stone sizes and gaps are responsive; re-apply the frozen start geometry
+    // so a resize never recenters a row that has already been played on.
+    let layoutTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(layoutTimer);
+      layoutTimer = setTimeout(layoutBoard, 120);
+    });
   }
 
   /* ------------------------------------------------------------------- init */
@@ -1114,6 +1071,7 @@
       AI: AI,
       sound: sound,
       get state() { return App.state; },
+      get layout() { return App.layout; },
       get mode() { return App.mode; },
       get difficulty() { return App.difficulty; },
       get mySeat() { return App.mySeat; },

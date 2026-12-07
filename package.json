@@ -1,10 +1,10 @@
 {
   "name": "stones",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Stones — a Nim puzzle game. Take stones, and be the one to take the last.",
   "private": true,
   "scripts": {
-    "test": "node tests/engine.test.js",
+    "test": "node tests/engine.test.js && node tests/achievements.test.js",
     "sim": "node tools/sim.js",
     "serve": "python3 -m http.server 8080"
   },
