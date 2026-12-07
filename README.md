@@ -9,7 +9,7 @@ No build step, no server, no accounts. Static HTML/CSS/JavaScript with
 
 ## Play
 
-**Playable URL:** https://ben0551.github.io/stones/ *(after the Pages deploy)*
+**Playable URL:** https://ben0551.github.io/stones/
 
 Local:
 
