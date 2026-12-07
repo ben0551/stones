@@ -355,7 +355,8 @@
     let rendered = 0;
     for (let r = 0; r < rows.length; r++) {
       const n = rows[r] | 0;
-      if (n <= 0) continue;
+      // Keep the row element even when empty. Dropping it would pull every
+      // row below up and break the frozen after-start placement.
       const row = document.createElement('div');
       row.className = 'row';
       row.dataset.row = String(r);
