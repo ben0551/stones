@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Stones — a misère Nim puzzle. Take stones from rows, but never take the last one.">
+  <title>Stones</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ccircle cx='26' cy='34' r='12' fill='%23BDBDBD'/%3E%3Ccircle cx='42' cy='28' r='8' fill='%23BDBDBD'/%3E%3Ccircle cx='34' cy='44' r='6' fill='%23BDBDBD'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('stones.prefs.v1');
+        var prefs = raw ? JSON.parse(raw) : {};
+        if (prefs.theme === 'light' || prefs.theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', prefs.theme);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <a class="brand" href="./" data-action="home" aria-label="Stones home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">Stones</span>
+      </a>
+      <div class="topbar-actions">
+        <button id="btn-sound" class="chip" type="button" aria-pressed="false">Sound: off</button>
+        <button id="btn-theme" class="chip" type="button">Light mode</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ------------------------------------------------------------ home -->
+      <section id="screen-home" class="screen" aria-labelledby="home-title">
+        <div class="hero">
+          <p class="kicker">A game of misère Nim</p>
+          <h1 id="home-title" class="title">STONES</h1>
+          <p class="tagline">Take stones. Don’t take the last one.</p>
+          <div class="menu">
+            <button id="btn-start" class="btn primary big" type="button">START</button>
+            <button id="btn-online" class="btn ghost big" type="button">ONLINE</button>
+            <button id="btn-history" class="btn ghost big" type="button">HISTORY</button>
+          </div>
+          <p class="hero-hint">3–5 rows · 2–9 stones per row · last stone loses</p>
+        </div>
+        <div class="home-footer">
+          <button id="btn-howto" class="link" type="button">How to play</button>
+          <span id="save-summary" class="muted"></span>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------ difficulty -->
+      <section id="screen-difficulty" class="screen" aria-labelledby="difficulty-title" hidden>
+        <div class="panel narrow">
+          <button class="back" type="button" data-goto="home">← Main menu</button>
+          <p class="kicker">New match</p>
+          <h2 id="difficulty-title">Choose difficulty</h2>
+          <p class="muted">You always move first.</p>
+          <div id="difficulty-grid" class="difficulty-grid">
+            <button class="diff-card" type="button" data-difficulty="easy">
+              <span class="diff-name">Easy</span>
+              <span class="diff-desc">Random moves. A gentle way to learn the shape of the game.</span>
+            </button>
+            <button class="diff-card" type="button" data-difficulty="medium">
+              <span class="diff-name">Medium</span>
+              <span class="diff-desc">Thinks ahead, but still makes mistakes.</span>
+            </button>
+            <button class="diff-card" type="button" data-difficulty="hard">
+              <span class="diff-name">Hard</span>
+              <span class="diff-desc">Plays the strategy. Expect it to challenge you.</span>
+            </button>
+          </div>
+          <div class="panel-actions">
+            <button class="btn ghost" type="button" data-goto="home">Main menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ----------------------------------------------------------- game -->
+      <section id="screen-game" class="screen" aria-labelledby="turn-text" hidden>
+        <div class="game-shell">
+          <div class="game-top">
+            <button id="btn-game-menu" class="icon-btn" type="button" aria-label="Abandon to main menu">←</button>
+            <div class="turn-block">
+              <div id="turn-text" class="turn-text" aria-live="polite">Your Turn</div>
+              <div id="difficulty-text" class="difficulty-text">Difficulty: Easy</div>
+            </div>
+            <div class="game-actions">
+              <button id="btn-game-sound" class="chip chip-small" type="button" aria-pressed="false">Sound: off</button>
+              <button id="btn-game-theme" class="chip chip-small" type="button">Light mode</button>
+            </div>
+          </div>
+
+          <div id="board" class="board" aria-label="Stones board"></div>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+
+          <div class="game-footer">
+            <span id="moves-text">Move 0</span>
+            <span id="stones-left" class="mono">Stones: 0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- --------------------------------------------------------- end -->
+      <section id="screen-end" class="screen" aria-labelledby="end-title" hidden>
+        <div class="panel end-panel">
+          <div id="end-mark" class="end-mark" aria-hidden="true"></div>
+          <p id="end-kicker" class="kicker">Match complete</p>
+          <h2 id="end-title">YOU WIN</h2>
+          <p id="end-subtitle" class="end-subtitle"></p>
+          <div id="end-stats" class="end-stats"></div>
+          <div class="end-actions">
+            <button id="btn-play-again" class="btn primary big" type="button">PLAY AGAIN</button>
+            <button id="btn-end-menu" class="btn ghost big" type="button">MAIN MENU</button>
+          </div>
+          <button id="btn-end-history" class="link" type="button">View history</button>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------- history -->
+      <section id="screen-history" class="screen" aria-labelledby="history-title" hidden>
+        <div class="panel wide">
+          <button class="back" type="button" data-goto="home">← Main menu</button>
+          <p class="kicker">Record</p>
+          <h2 id="history-title">History</h2>
+
+          <div class="stat-grid">
+            <div class="stat"><span id="stat-games" class="stat-value">0</span><span class="stat-label">Games played</span></div>
+            <div class="stat"><span id="stat-wins" class="stat-value">0</span><span class="stat-label">Wins</span></div>
+            <div class="stat"><span id="stat-losses" class="stat-value">0</span><span class="stat-label">Losses</span></div>
+            <div class="stat"><span id="stat-winrate" class="stat-value">—</span><span class="stat-label">Win rate</span></div>
+          </div>
+
+          <div class="history-columns">
+            <div>
+              <h3>By difficulty</h3>
+              <table class="stats-table">
+                <thead>
+                  <tr><th scope="col">Difficulty</th><th scope="col">Wins</th><th scope="col">Losses</th></tr>
+                </thead>
+                <tbody id="diff-table-body"></tbody>
+              </table>
+              <div class="extra-stats">
+                <div><span>Hard victories</span><strong id="stat-hard-wins">0</strong></div>
+                <div><span>Longest win streak</span><strong id="stat-streak">0</strong></div>
+                <div><span>Online games</span><strong id="stat-online">0</strong></div>
+              </div>
+            </div>
+            <div>
+              <h3>Recent games</h3>
+              <div id="recent-list" class="recent-list"></div>
+            </div>
+          </div>
+
+          <h3>Achievements <span id="achievement-count" class="muted"></span></h3>
+          <div id="achievement-list" class="achievement-grid"></div>
+
+          <div class="panel-actions">
+            <button id="btn-reset-progress" class="btn danger" type="button">Reset progress</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- -------------------------------------------------------- online -->
+      <section id="screen-online" class="screen" aria-labelledby="online-title" hidden>
+        <div class="panel narrow">
+          <button class="back" type="button" data-goto="home">← Main menu</button>
+          <p class="kicker">Two players</p>
+          <h2 id="online-title">Online</h2>
+          <p class="muted">Same misère rules. One browser hosts, one joins with a code.</p>
+
+          <div id="online-menu">
+            <button id="btn-create-room" class="btn primary big" type="button">Create room</button>
+            <div class="or"><span>or</span></div>
+            <form id="join-form" class="join-form" autocomplete="off">
+              <label for="join-code">Room code</label>
+              <input id="join-code" type="text" maxlength="4" placeholder="ABCD" autocapitalize="characters" spellcheck="false" aria-describedby="join-help">
+              <p id="join-help" class="field-help">The four-letter code your host gives you.</p>
+              <button class="btn ghost big" type="submit">Join room</button>
+            </form>
+          </div>
+
+          <div id="online-room" hidden>
+            <p class="room-label">Room</p>
+            <p id="room-code" class="room-code">----</p>
+            <p id="room-link" class="room-link link"></p>
+            <p id="room-state" class="room-state" role="status" aria-live="polite">Waiting for a player…</p>
+            <div class="panel-actions">
+              <button id="btn-leave-room" class="btn ghost" type="button">Leave</button>
+            </div>
+          </div>
+
+          <div id="online-error" class="form-error" role="alert" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Stones · misère Nim</span>
+      <span id="build-info">v1.0</span>
+    </footer>
+  </div>
+
+  <div id="toast-layer" class="toast-layer" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="howto" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal="1"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <button class="modal-close" type="button" data-close-modal="1" aria-label="Close">×</button>
+      <p class="kicker">How to play</p>
+      <h2 id="howto-title">The rules</h2>
+      <ol class="rules">
+        <li>The board has 3 to 5 rows, each with 2 to 9 stones.</li>
+        <li>On your turn, click any stone. That stone and every stone to its right in that row are removed.</li>
+        <li>You always move first. The AI moves next.</li>
+        <li>The player who removes the final stone loses. The other player wins.</li>
+      </ol>
+      <div class="panel-actions">
+        <button class="btn primary" type="button" data-close-modal="1">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-dialog" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal="1"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-body" class="muted"></p>
+      <div class="panel-actions">
+        <button id="confirm-cancel" class="btn ghost" type="button">Cancel</button>
+        <button id="confirm-ok" class="btn danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="ai.js"></script>
+  <script src="audio.js"></script>
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="online.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

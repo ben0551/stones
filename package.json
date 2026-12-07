@@ -1,0 +1,15 @@
+{
+  "name": "stones",
+  "version": "1.0.0",
+  "description": "Stones — a misère Nim puzzle game. Take stones, but never take the last one.",
+  "private": true,
+  "scripts": {
+    "test": "node tests/engine.test.js",
+    "sim": "node tools/sim.js",
+    "serve": "python3 -m http.server 8080"
+  },
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18"
+  }
+}
