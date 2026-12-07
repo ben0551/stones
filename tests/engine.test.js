@@ -45,8 +45,8 @@ function makeState(rows, current) {
 
 function closedForm(rows) {
   const nz = rows.filter(n => n > 0);
-  if (nz.length === 0) return 1;
-  if (nz.every(n => n === 1)) return nz.length % 2 === 0 ? 1 : -1;
+  if (nz.length === 0) return -1;
+  if (nz.every(n => n === 1)) return nz.length % 2 === 1 ? 1 : -1;
   let x = 0;
   for (const n of nz) x ^= n;
   return x === 0 ? -1 : 1;
@@ -101,11 +101,11 @@ test('only the selected row changes', () => {
   assert.strictEqual(next.current, 1);
 });
 
-test('taking the final stone loses immediately', () => {
+test('taking the final stone wins immediately', () => {
   const state = makeState([1]);
   const next = Engine.applyMove(state, 0, 0);
   assert.strictEqual(next.phase, 'over');
-  assert.strictEqual(next.winner, 1, 'the other player wins');
+  assert.strictEqual(next.winner, 0, 'the player who took it wins');
   assert.strictEqual(next.current, 0);
 });
 
@@ -150,9 +150,9 @@ test('deserialize rejects malformed state', () => {
   assert.throws(() => Engine.deserialize(null));
 });
 
-/* ------------------------------------------------------------ misère Nim */
+/* ------------------------------------------------------------ normal Nim */
 
-test('misère solver matches the closed form on random positions', () => {
+test('normal solver matches the closed form on random positions', () => {
   const rng = mulberry32(99);
   for (let i = 0; i < 3000; i++) {
     const n = 3 + Math.floor(rng() * 3);
@@ -161,36 +161,36 @@ test('misère solver matches the closed form on random positions', () => {
   }
 });
 
-test('known misère positions', () => {
-  assert.strictEqual(Engine.solverValue([1]), -1);
+test('known normal positions', () => {
+  assert.strictEqual(Engine.solverValue([1]), 1);
   assert.strictEqual(Engine.solverValue([2]), 1);
   assert.strictEqual(Engine.solverValue([3]), 1);
-  assert.strictEqual(Engine.solverValue([1, 1]), 1);
-  assert.strictEqual(Engine.solverValue([1, 1, 1]), -1);
+  assert.strictEqual(Engine.solverValue([1, 1]), -1);
+  assert.strictEqual(Engine.solverValue([1, 1, 1]), 1);
   assert.strictEqual(Engine.solverValue([2, 1]), 1);
   assert.strictEqual(Engine.solverValue([2, 2]), -1);
   assert.strictEqual(Engine.solverValue([2, 2, 2]), 1);
 });
 
-test('best move from a single heap of two leaves one', () => {
+test('best move from a single heap of two takes the whole heap', () => {
   const best = Engine.bestMove(makeState([2]));
-  assert.strictEqual(best.row, 0);
-  assert.strictEqual(best.index, 1);
-  assert.strictEqual(best.winning, true);
-});
-
-test('best move from two plus one removes the whole two-heap', () => {
-  const best = Engine.bestMove(makeState([2, 1]));
   assert.strictEqual(best.row, 0);
   assert.strictEqual(best.index, 0);
   assert.strictEqual(best.winning, true);
 });
 
-test('isMisèrePosition matches the solver', () => {
+test('best move from two plus one leaves one in the two-heap', () => {
+  const best = Engine.bestMove(makeState([2, 1]));
+  assert.strictEqual(best.row, 0);
+  assert.strictEqual(best.index, 1);
+  assert.strictEqual(best.winning, true);
+});
+
+test('isNormalPosition matches the solver', () => {
   const rng = mulberry32(123);
   for (let i = 0; i < 1000; i++) {
     const rows = Array.from({ length: 3 + Math.floor(rng() * 3) }, () => Math.floor(rng() * 10));
-    assert.strictEqual(Engine.isMisèrePosition(rows), Engine.solverValue(rows) === -1);
+    assert.strictEqual(Engine.isNormalPosition(rows), Engine.solverValue(rows) === -1);
   }
 });
 
@@ -302,6 +302,17 @@ test('AI cannot make a move after the game is over', () => {
   const state = Engine.applyMove(makeState([1]), 0, 0);
   assert.strictEqual(state.phase, 'over');
   assert.strictEqual(AI.choose(state, 'master', Math.random), null);
+});
+
+test('Hard AI always returns a legal move on a one-move position', () => {
+  for (const level of ['easy', 'medium', 'hard', 'master']) {
+    const state = makeState([1]);
+    for (let i = 0; i < 200; i++) {
+      const move = AI.choose(state, level, mulberry32(i));
+      assert.ok(move, level + ' returned a move');
+      assert.ok(Engine.isLegalMove(state, move.row, move.index));
+    }
+  }
 });
 
 /* --------------------------------------------------------------------- */

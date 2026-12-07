@@ -2,7 +2,7 @@
  *
  * A board is 3-5 rows of 2-9 stones. Clicking a stone removes that stone and
  * every stone to its right in the same row. The player who removes the final
- * stone loses (misère Nim). Row values are heap sizes: clicking index i in a
+ * stone wins (normal Nim). Row values are heap sizes: clicking index i in a
  * row of n leaves i stones, so a move is exactly a Nim heap reduction.
  *
  * The engine is deterministic apart from an injected rng. Board generation
@@ -153,8 +153,8 @@
     };
     if (totalStones(rows) === 0) {
       next.phase = 'over';
-      // The player who took the last stone loses.
-      next.winner = 1 - state.current;
+      // The player who took the last stone wins.
+      next.winner = state.current;
     } else {
       next.current = 1 - state.current;
     }
@@ -169,11 +169,10 @@
     return state && state.phase === 'over' ? state.winner : null;
   }
 
-  /* ------------------------------------------------------------- misère Nim
-   * A position is a P-position (previous player wins / player to move loses)
-   * when either every heap is 1 and the heap count is odd, or the heaps are
-   * not all 1 and their XOR is 0. The solver below is the general truth and
-   * is also used to rank moves; the closed form is used by the tests.
+  /* ------------------------------------------------------------- normal Nim
+   * A position is a P-position (player to move loses) when the XOR of the heap
+   * sizes is 0. The solver below is the general truth and is also used to rank
+   * moves; the closed form is used by the tests.
    */
 
   function canonicalKey(rows) {
@@ -184,7 +183,7 @@
 
   function solverValue(rows) {
     const key = canonicalKey(rows);
-    if (key === '') return 1; // empty: the previous player took the last stone and lost
+    if (key === '') return -1; // empty: the player to move has no stone and loses
     if (solverCache.has(key)) return solverCache.get(key);
     const arr = key.split(',').map(Number);
     let canWin = false;
@@ -269,14 +268,8 @@
     return moves.length ? moves[0] : null;
   }
 
-  function isMisèrePosition(rows) {
-    const nonEmpty = rows.filter(n => n > 0);
-    if (nonEmpty.length === 0) return true;
-    const allOnes = nonEmpty.every(n => n === 1);
-    if (allOnes) return nonEmpty.length % 2 === 1;
-    let xor = 0;
-    for (const n of nonEmpty) xor ^= n;
-    return xor === 0;
+  function isNormalPosition(rows) {
+    return solverValue(rows) === -1;
   }
 
   /* ------------------------------------------------------------ validating */
@@ -351,7 +344,7 @@
     canonicalKey: canonicalKey,
     solverValue: solverValue,
     isPPosition: isPPosition,
-    isMisèrePosition: isMisèrePosition,
+    isNormalPosition: isNormalPosition,
     rankedMoves: rankedMoves,
     bestMove: bestMove,
     clearSolverCache: clearSolverCache,

@@ -1,7 +1,7 @@
 # Stones
 
-A turn-based misère Nim puzzle. Rows of stones, one move per turn, and the
-player who takes the last stone loses. Beat Easy, Medium and Hard; earn Master
+A turn-based Nim puzzle. Rows of stones, one move per turn, and the
+player who takes the last stone wins. Beat Easy, Medium and Hard; earn Master
 after five Hard victories.
 
 No build step, no server, no accounts. Static HTML/CSS/JavaScript with
@@ -28,7 +28,7 @@ is the reliable path for the online mode's origin handling.
 - On your turn, click a stone. That stone and every stone to its right in that
   row are removed.
 - You always move first; the AI moves next.
-- The player who removes the final stone loses. The other player wins.
+- The player who removes the final stone wins. The other player loses.
 - Hover or focus a stone to preview exactly which stones will disappear.
 - Keyboard: Tab to a stone, arrow keys to move between stones, Enter/Space to
   take it. Touch works with a tap.
@@ -40,7 +40,7 @@ is the reliable path for the online mode's origin handling.
 | Easy | Uniformly random legal move. |
 | Medium | 30% best, 40% average, 30% random. |
 | Hard | 70% best move; 30% the strongest available mistake (the spec's "occasionally sub-optimal"). |
-| Master | Exact misère-Nim solver; never a deliberate mistake. |
+| Master | Exact normal-Nim solver; never a deliberate mistake. |
 
 Master does not appear on the difficulty screen until you have won five Hard
 matches. It is not mentioned, hinted or hidden as a button before then.
@@ -79,7 +79,7 @@ is 37,376 boards).
 ```
 index.html          screens and markup
 style.css           theme, layout, stone and animation styles
-engine.js           pure rules: generation, moves, misère solver, serialization
+engine.js           pure rules: generation, moves, normal solver, serialization
 ai.js               Easy/Medium/Hard/Master policies
 audio.js            Web Audio sound effects and procedural music
 online.js           PeerJS host/guest session
@@ -92,7 +92,7 @@ tools/sim.js        headless balance sim
 ## Development
 
 ```bash
-node tests/engine.test.js   # 22 engine/AI tests
+node tests/engine.test.js   # 23 engine/AI tests
 node tools/sim.js --games 300 --seed 7
 ```
 
@@ -104,10 +104,11 @@ guarantee.
 
 Verified in a real browser: menu/difficulty flow, win and loss recording,
 Master unlock after five Hard wins (and persistence after reload), light/dark
-persistence, keyboard and hover preview, mobile 390×844 layout, full online
-host/guest games with move sync and per-player result recording, and the
-engine/AI test suite. Headless Chrome has no audio device, so the AudioContext
-stays suspended there; the toggle and scheduler run, but audible output should
-be confirmed on a normal browser. Online uses the public PeerJS broker, so the
-first connection can be slower or fail under a restrictive network; the UI
-shows an error rather than hanging silently.
+persistence, keyboard and hover preview, stable stone positions after removals
+(rows no longer re-center and shift the remaining stones), mobile 390×844
+layout, full online host/guest games with move sync and per-player result
+recording, and the engine/AI test suite. Headless Chrome has no audio device,
+so the AudioContext stays suspended there; the toggle and scheduler run, but
+audible output should be confirmed on a normal browser. Online uses the public
+PeerJS broker, so the first connection can be slower or fail under a restrictive
+network; the UI shows an error rather than hanging silently.

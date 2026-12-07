@@ -622,8 +622,8 @@
     $('end-title').textContent = result === 'win' ? 'YOU WIN' : 'YOU LOSE';
     $('end-kicker').textContent = App.mode === 'online' ? 'Online match complete' : 'Match complete';
     let subtitle;
-    if (result === 'win') subtitle = 'You avoided the final stone.';
-    else subtitle = 'You removed the final stone.';
+    if (result === 'win') subtitle = 'You took the final stone.';
+    else subtitle = App.mode === 'online' ? 'Your opponent took the final stone.' : 'The AI took the final stone.';
     if (recorded.unlockedMaster) subtitle += ' Master unlocked.';
     $('end-subtitle').textContent = subtitle;
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="Stones — a misère Nim puzzle. Take stones from rows, but never take the last one.">
+  <meta name="description" content="Stones — a Nim puzzle. Take stones from rows and be the one to take the last.">
   <title>Stones</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ccircle cx='26' cy='34' r='12' fill='%23BDBDBD'/%3E%3Ccircle cx='42' cy='28' r='8' fill='%23BDBDBD'/%3E%3Ccircle cx='34' cy='44' r='6' fill='%23BDBDBD'/%3E%3C/svg%3E">
   <script>
@@ -37,15 +37,15 @@
       <!-- ------------------------------------------------------------ home -->
       <section id="screen-home" class="screen" aria-labelledby="home-title">
         <div class="hero">
-          <p class="kicker">A game of misère Nim</p>
+          <p class="kicker">A game of Nim</p>
           <h1 id="home-title" class="title">STONES</h1>
-          <p class="tagline">Take stones. Don’t take the last one.</p>
+          <p class="tagline">Take stones. Take the last one to win.</p>
           <div class="menu">
             <button id="btn-start" class="btn primary big" type="button">START</button>
             <button id="btn-online" class="btn ghost big" type="button">ONLINE</button>
             <button id="btn-history" class="btn ghost big" type="button">HISTORY</button>
           </div>
-          <p class="hero-hint">3–5 rows · 2–9 stones per row · last stone loses</p>
+          <p class="hero-hint">3–5 rows · 2–9 stones per row · last stone wins</p>
         </div>
         <div class="home-footer">
           <button id="btn-howto" class="link" type="button">How to play</button>
@@ -171,7 +171,7 @@
           <button class="back" type="button" data-goto="home">← Main menu</button>
           <p class="kicker">Two players</p>
           <h2 id="online-title">Online</h2>
-          <p class="muted">Same misère rules. One browser hosts, one joins with a code.</p>
+          <p class="muted">One browser hosts, one joins with a code.</p>
 
           <div id="online-menu">
             <button id="btn-create-room" class="btn primary big" type="button">Create room</button>
@@ -200,8 +200,8 @@
     </main>
 
     <footer class="site-footer">
-      <span>Stones · misère Nim</span>
-      <span id="build-info">v1.0</span>
+      <span>Stones · Nim</span>
+      <span id="build-info">v1.1</span>
     </footer>
   </div>
 
@@ -217,7 +217,7 @@
         <li>The board has 3 to 5 rows, each with 2 to 9 stones.</li>
         <li>On your turn, click any stone. That stone and every stone to its right in that row are removed.</li>
         <li>You always move first. The AI moves next.</li>
-        <li>The player who removes the final stone loses. The other player wins.</li>
+        <li>The player who removes the final stone wins. The other player loses.</li>
       </ol>
       <div class="panel-actions">
         <button class="btn primary" type="button" data-close-modal="1">Got it</button>

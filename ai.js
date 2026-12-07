@@ -2,10 +2,9 @@
  *
  * Easy   : uniform random legal move.
  * Medium : 30% best, 40% average, 30% random.
- * Hard   : 70% best, 20% second best, 10% third best. Second/third prefer a
- *          genuinely sub-optimal move when one exists, so the AI makes the
- *          occasional mistake the spec asks for.
- * Master : always the strongest move (exact misère-Nim solver).
+ * Hard   : 70% best move; 30% a deliberate mistake, preferring the strongest
+ *          available one and then the next. Occasional sub-optimal play.
+ * Master : always the strongest move (exact normal-Nim solver).
  */
 (function (root, factory) {
   const api = factory(root);
@@ -42,10 +41,12 @@
       // the best available mistake, then the next one.
       const mistakes = ranked.filter(m => !m.winning);
       if (roll < 0.90) {
-        return pick(mistakes.length ? mistakes : ranked.slice(1), random);
+        // A single-move position has no mistake to take; play the only move.
+        return pick(mistakes.length ? mistakes : ranked, random);
       }
       const secondMistakes = mistakes.slice(1);
-      return pick(secondMistakes.length ? secondMistakes : (ranked.slice(1).length ? ranked.slice(1) : ranked), random);
+      const fallback = ranked.length > 1 ? ranked.slice(1) : ranked;
+      return pick(secondMistakes.length ? secondMistakes : fallback, random);
     }
 
     // medium
