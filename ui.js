@@ -451,7 +451,12 @@
   function focusFirstStone() {
     if (!canAct()) return;
     const btn = document.querySelector('#board .stone');
-    if (btn) btn.focus();
+    if (btn) {
+      btn.focus();
+      // Focusing fires focusin -> previewStone, which would shade the row
+      // before the user touches anything. Clear it after the focus.
+      clearPreview();
+    }
   }
 
   function setTurn(text) {
