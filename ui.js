@@ -42,6 +42,7 @@
   };
 
   const errors = [];
+  let suppressAutoFocusPreview = false;
 
   /* ------------------------------------------------------------- utilities */
 
@@ -451,12 +452,13 @@
   function focusFirstStone() {
     if (!canAct()) return;
     const btn = document.querySelector('#board .stone');
-    if (btn) {
-      btn.focus();
-      // Focusing fires focusin -> previewStone, which would shade the row
-      // before the user touches anything. Clear it after the focus.
-      clearPreview();
-    }
+    if (!btn) return;
+    // The turn-change focus is not a hover: suppress its focusin preview so
+    // the row does not shade before the user touches anything. The flag also
+    // covers browsers that dispatch focusin asynchronously.
+    suppressAutoFocusPreview = true;
+    btn.focus();
+    clearPreview();
   }
 
   function setTurn(text) {
@@ -960,12 +962,19 @@
       if (stone && !stone.contains(e.relatedTarget)) clearPreview();
     });
     board.addEventListener('focusin', (e) => {
+      if (suppressAutoFocusPreview) return;
       const stone = e.target.closest('.stone');
       if (stone) previewStone(stone);
     });
     board.addEventListener('focusout', (e) => {
       const stone = e.target.closest('.stone');
       if (stone && !stone.contains(e.relatedTarget)) clearPreview();
+    });
+
+    // A real pointer/key press re-enables previews; the auto-focus
+    // suppression is only for the focus that ends a turn.
+    ['pointerdown', 'keydown'].forEach((type) => {
+      window.addEventListener(type, () => { suppressAutoFocusPreview = false; }, true);
     });
 
     board.addEventListener('keydown', (e) => {
