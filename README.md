@@ -47,8 +47,13 @@ matches. It is not mentioned, hinted or hidden as a button before then.
 
 Achievements include first win, win streaks, ten and twenty-five wins, three
 Hard wins, five Easy wins, a comeback, a sub-minute win, five Hard losses, one
-win on each of Easy/Medium/Hard, and three Master losses. They are listed on
-the History screen.
+win on each of Easy/Medium/Hard, and three Master losses. There are also speed
+achievements — The Flash (win in under five seconds) and Reverse Flash (lose in
+under five seconds) — a losing-streak chain (three, five and ten straight
+losses), a climb back after four losses, blowing it after five wins, and
+volume/depth milestones (50 games, ten Hard wins, ten Medium wins, a Master
+win, every difficulty, ten online games). They are listed on the History
+screen.
 
 ## Online
 
@@ -83,16 +88,18 @@ engine.js           pure rules: generation, moves, normal solver, serialization
 ai.js               Easy/Medium/Hard/Master policies
 audio.js            Web Audio sound effects and procedural music
 online.js           PeerJS host/guest session
-ui.js               screens, input, save data, achievements, online handoff
+stats.js            record keeping, streaks and achievement rules
+ui.js               screens, input, save data, online handoff
 vendor/peerjs.min.js
 tests/engine.test.js
+tests/achievements.test.js
 tools/sim.js        headless balance sim
 ```
 
 ## Development
 
 ```bash
-node tests/engine.test.js   # 23 engine/AI tests
+npm test            # 23 engine/AI tests + 21 achievement tests
 node tools/sim.js --games 300 --seed 7
 ```
 
